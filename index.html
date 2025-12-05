@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Чек устройства</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    pre { background: #f4f4f4; padding: 10px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <h1>Информация о вашем устройстве</h1>
+  <pre id="output"></pre>
+
+  <script>
+    async function collectData() {
+      const data = {
+        screen: {
+          width: window.screen.width,
+          height: window.screen.height,
+          pixelRatio: window.devicePixelRatio
+        },
+        viewport: {
+          innerWidth: window.innerWidth,
+          innerHeight: window.innerHeight
+        },
+        language: navigator.language,
+        languages: navigator.languages,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ua: navigator.userAgent,
+        uaData: navigator.userAgentData ? 
+          await navigator.userAgentData.getHighEntropyValues(
+            ['platform','platformVersion','architecture','bitness','model']
+          ) : null,
+        platform: navigator.platform,
+        hardwareConcurrency: navigator.hardwareConcurrency,
+        memory: navigator.deviceMemory || null,
+        touch: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+        doNotTrack: navigator.doNotTrack,
+        cookiesEnabled: navigator.cookieEnabled,
+        localStorage: (() => { try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); return true; } catch(e){ return false; } })(),
+        sessionStorage: (() => { try { sessionStorage.setItem('_t','1'); sessionStorage.removeItem('_t'); return true; } catch(e){ return false; } })(),
+        webglVendor: (() => {
+          try {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (!gl) return null;
+            const ext = gl.getExtension('WEBGL_debug_renderer_info');
+            return ext ? {
+              vendor: gl.getParameter(ext.UNMASKED_VENDOR_WEBGL),
+              renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+            } : null;
+          } catch(e) { return null; }
+        })(),
+        canvasHash: (() => {
+          try {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.textBaseline = 'top';
+            ctx.font = '16px Arial';
+            ctx.fillText('fingerprint', 2, 2);
+            const dataURL = canvas.toDataURL();
+            let hash = 0;
+            for (let i = 0; i < dataURL.length; i++) {
+              hash = ((hash << 5) - hash) + dataURL.charCodeAt(i);
+              hash |= 0;
+            }
+            return String(hash);
+          } catch(e) { return null; }
+        })()
+      };
+
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+
+    collectData();
+  </script>
+</body>
+</html>
